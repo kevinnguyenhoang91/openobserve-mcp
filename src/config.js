@@ -1,3 +1,4 @@
+import { parseOriginUrl, isPrivateOrInternalHostname } from "./network.js";
 import dotenv from "dotenv";
 import { parseDurationToMicros } from "./time.js";
 
@@ -54,6 +55,55 @@ function normalizeBaseUrl(url) {
   return url.endsWith("/") ? url.slice(0, -1) : url;
 }
 
+function parseBooleanEnv(name, fallback = false) {
+  const raw = process.env[name];
+  if (raw === undefined) {
+    return fallback;
+  }
+
+  const normalized = raw.trim().toLowerCase();
+  if (["1", "true", "yes", "on"].includes(normalized)) {
+    return true;
+  }
+
+  if (["0", "false", "no", "off"].includes(normalized)) {
+    return false;
+  }
+
+  throw new Error(`${name} must be a boolean (true/false)`);
+}
+
+function parseAllowedBaseUrls() {
+  const raw = process.env.OPENOBSERVE_ALLOWED_BASE_URLS;
+  if (!raw || !raw.trim()) {
+    return [];
+  }
+
+  return raw
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .map((item) => normalizeBaseUrl(parseOriginUrl(item, "OPENOBSERVE_ALLOWED_BASE_URLS entry").origin));
+}
+
+function validateBaseUrl(baseUrl, { allowInsecureBaseUrl, allowPrivateBaseUrl, allowedBaseUrls }) {
+  const url = parseOriginUrl(baseUrl, "OPENOBSERVE_BASE_URL");
+  const normalizedBaseUrl = normalizeBaseUrl(url.origin);
+  const allowlisted = allowedBaseUrls.includes(normalizedBaseUrl);
+
+  if (url.protocol !== "https:" && !allowInsecureBaseUrl) {
+    throw new Error("OPENOBSERVE_BASE_URL must use HTTPS unless OPENOBSERVE_ALLOW_INSECURE_BASE_URL=true");
+  }
+
+  if (isPrivateOrInternalHostname(url.hostname) && !(allowPrivateBaseUrl || allowlisted)) {
+    throw new Error(
+      "OPENOBSERVE_BASE_URL must not point to a private or internal host unless it is explicitly allowlisted via OPENOBSERVE_ALLOWED_BASE_URLS or OPENOBSERVE_ALLOW_PRIVATE_BASE_URL=true",
+    );
+  }
+
+  return normalizedBaseUrl;
+}
+
 function parseMaxRangeConfig() {
   const durationLike = process.env.OPENOBSERVE_MAX_RANGE ?? "31d";
   if (durationLike !== undefined && durationLike !== "") {
@@ -88,6 +138,9 @@ export function loadConfig() {
   const orgId = process.env.OPENOBSERVE_ORG_ID || "default";
   const username = process.env.OPENOBSERVE_USERNAME;
   const password = process.env.OPENOBSERVE_PASSWORD;
+  const allowPrivateBaseUrl = parseBooleanEnv("OPENOBSERVE_ALLOW_PRIVATE_BASE_URL", false);
+  const allowInsecureBaseUrl = parseBooleanEnv("OPENOBSERVE_ALLOW_INSECURE_BASE_URL", false);
+  const allowedBaseUrls = parseAllowedBaseUrls();
 
   if (!baseUrl) {
     throw new Error("Missing OPENOBSERVE_BASE_URL");
@@ -102,12 +155,20 @@ export function loadConfig() {
     .map((field) => field.trim().toLowerCase())
     .filter(Boolean);
   const { maxRangeMicros, maxRangeLabel } = parseMaxRangeConfig();
+  const normalizedBaseUrl = validateBaseUrl(baseUrl, {
+    allowPrivateBaseUrl,
+    allowInsecureBaseUrl,
+    allowedBaseUrls,
+  });
 
   return {
-    baseUrl: normalizeBaseUrl(baseUrl),
+    baseUrl: normalizedBaseUrl,
     orgId,
     username,
     password,
+    allowPrivateBaseUrl,
+    allowInsecureBaseUrl,
+    allowedBaseUrls,
     defaultLogStream: process.env.OPENOBSERVE_DEFAULT_LOG_STREAM || undefined,
     defaultTraceStream: process.env.OPENOBSERVE_DEFAULT_TRACE_STREAM || "default",
     defaultLogColumns: parseCsvEnv("OPENOBSERVE_DEFAULT_LOG_COLUMNS", "_timestamp,message"),

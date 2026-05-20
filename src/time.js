@@ -51,7 +51,8 @@ export function parseDateTimeToMicros(value, label = "time") {
   const isoLike = normalized.includes("T")
     ? normalized
     : normalized.replace(" ", "T");
-  const millis = Date.parse(isoLike);
+  const hasExplicitOffset = /(?:[zZ]|[+-]\d{2}:\d{2})$/.test(isoLike);
+  const millis = Date.parse(hasExplicitOffset ? isoLike : `${isoLike}+08:00`);
 
   if (Number.isNaN(millis)) {
     throw new Error(`${label} must look like 2026-05-19 10:09:14 or 2026-05-19T10:09:14Z`);

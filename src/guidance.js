@@ -22,7 +22,7 @@ function buildInvestigationPrompt(args) {
     "9. If a trace ID appears, pivot to get_trace_summary and then correlate_logs_and_traces. Set includeTraceDag=true on get_trace_summary only when the summary is insufficient.",
     "10. If the user reports latency, timeout, or slowness without a concrete error log, use find_slow_requests first.",
     "11. Use top_errors, analyze_log_patterns, analyze_log_topk, or analyze_log_timeline only for broad error distribution, not as the default first step for a specific alert or ID-based lookup.",
-    "12. Use search_sql only when the generic tools cannot express the needed filter or aggregation, or when you need an untruncated full stack/message.",
+    "12. Stay within the bounded MCP tools. Do not invent raw SQL queries or raw OpenObserve API calls.",
     "",
     "Required output format:",
     "- Conclusion: most likely cause",
@@ -72,7 +72,7 @@ Recommended alert workflow
 3. Prefer structured filters for environment, project, service, node, and level when those fields are known.
 4. If you found the target log line, call get_log_context immediately.
 5. If the context reveals trace_id or span_id, pivot to trace tools.
-6. If the generic tools are insufficient, use search_sql as a bounded fallback.
+6. Stay within the bounded MCP tools instead of inventing raw SQL or direct API calls.
 
 Examples
 - "Help me check why bnz7n9nN failed":
@@ -95,7 +95,7 @@ Do not do this
 - Do not scan every stream by default when a smaller set of likely candidates can be chosen first.
 - Do not pull a large lookback window first.
 - Do not guess trace_id, service_name, or message field names when schema discovery is needed.
-- Do not use search_sql as the default first step.`;
+- Do not invent raw SQL or direct OpenObserve API calls outside the provided tools.`;
 
 export function registerGuidance(server) {
   server.registerPrompt(

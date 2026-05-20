@@ -4,10 +4,12 @@ import { OpenObserveClient } from "../src/openobserve-client.js";
 
 function createClient() {
   return new OpenObserveClient({
-    baseUrl: "http://127.0.0.1:5080",
+    baseUrl: "https://openobserve.example.com",
     orgId: "default",
     username: "demo",
     password: "demo",
+    allowPrivateBaseUrl: false,
+    allowedBaseUrls: [],
   });
 }
 
@@ -103,4 +105,67 @@ test("listAlerts uses the alerts endpoint", async () => {
     pathname: "/api/default/alerts",
     options: undefined,
   });
+});
+
+test("request redacts upstream error bodies and query strings", async () => {
+  const client = createClient();
+  client.lookupHostname = async () => [{ address: "93.184.216.34", family: 4 }];
+
+  const originalFetch = global.fetch;
+  global.fetch = async () => ({
+    ok: false,
+    status: 502,
+    statusText: "Bad Gateway",
+  });
+
+  try {
+    await assert.rejects(
+      () => client.request("/api/default/_search", {
+        method: "POST",
+        query: { api_key: "secret", keyword: "timeout" },
+      }),
+      (error) => {
+        assert.match(error.message, /OpenObserve request failed \(502 Bad Gateway\) for POST \/api\/default\/_search/);
+        assert.doesNotMatch(error.message, /secret|keyword|\?/);
+        return true;
+      },
+    );
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test("request blocks private DNS resolutions unless explicitly trusted", async () => {
+  const client = createClient();
+  client.lookupHostname = async () => [{ address: "10.0.0.8", family: 4 }];
+
+  await assert.rejects(
+    () => client.request("/api/default/alerts"),
+    /resolves to a private or internal address/,
+  );
+});
+
+test("request allows explicitly allowlisted private origins", async () => {
+  const client = new OpenObserveClient({
+    baseUrl: "https://logs.internal.example",
+    orgId: "default",
+    username: "demo",
+    password: "demo",
+    allowPrivateBaseUrl: false,
+    allowedBaseUrls: ["https://logs.internal.example"],
+  });
+  client.lookupHostname = async () => [{ address: "10.0.0.8", family: 4 }];
+
+  const originalFetch = global.fetch;
+  global.fetch = async () => ({
+    ok: true,
+    text: async () => JSON.stringify({ ok: true }),
+  });
+
+  try {
+    const result = await client.request("/api/default/alerts");
+    assert.deepEqual(result, { ok: true });
+  } finally {
+    global.fetch = originalFetch;
+  }
 });

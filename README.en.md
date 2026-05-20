@@ -36,7 +36,7 @@ After publishing, the package can be used directly with `npx`:
         "@jokezc/openobserve-mcp"
       ],
       "env": {
-        "OPENOBSERVE_BASE_URL": "http://127.0.0.1:5080",
+        "OPENOBSERVE_BASE_URL": "https://openobserve.example.com",
         "OPENOBSERVE_USERNAME": "your_username",
         "OPENOBSERVE_PASSWORD": "your_password"
       }
@@ -60,7 +60,7 @@ You can also point your MCP client to the local repository:
       ],
       "cwd": "C:\\sourceCode\\nodejs\\openobserve-mcp",
       "env": {
-        "OPENOBSERVE_BASE_URL": "http://127.0.0.1:5080",
+        "OPENOBSERVE_BASE_URL": "https://openobserve.example.com",
         "OPENOBSERVE_ORG_ID": "default",
         "OPENOBSERVE_USERNAME": "your_username",
         "OPENOBSERVE_PASSWORD": "your_password"
@@ -101,7 +101,7 @@ Copy-Item .env.example .env
 3. Fill in `.env`
 
 ```env
-OPENOBSERVE_BASE_URL=http://your-openobserve:5080
+OPENOBSERVE_BASE_URL=https://openobserve.example.com
 OPENOBSERVE_ORG_ID=default
 OPENOBSERVE_USERNAME=your_username
 OPENOBSERVE_PASSWORD=your_password
@@ -133,7 +133,7 @@ npm run smoke:live
 
 | Variable | Description |
 | --- | --- |
-| `OPENOBSERVE_BASE_URL` | OpenObserve base URL, for example `http://127.0.0.1:5080` |
+| `OPENOBSERVE_BASE_URL` | HTTPS origin for your OpenObserve instance, for example `https://openobserve.example.com`. Only an origin is allowed: no path, query string, fragment, or embedded credentials |
 | `OPENOBSERVE_ORG_ID` | OpenObserve organization ID. Defaults to `default` |
 | `OPENOBSERVE_USERNAME` | Basic auth username |
 | `OPENOBSERVE_PASSWORD` | Basic auth password |
@@ -153,12 +153,21 @@ npm run smoke:live
 | `OPENOBSERVE_MAX_RANGE` | `31d` | Maximum allowed query span. Supports `7d`, `12h`, `30m`, `1d12h`; use `0` for unlimited. This limits the distance between start and end, not how far back in history the range begins |
 | `OPENOBSERVE_MAX_LOG_ROWS` | `1000` | Maximum rows returned by log-oriented tools. Use `0` for unlimited |
 | `OPENOBSERVE_MAX_STREAM_ROWS` | `500` | Maximum rows returned by stream listing tools. Use `0` for unlimited |
+| `OPENOBSERVE_ALLOWED_BASE_URLS` | empty | Comma-separated exact allowlist of private/internal OpenObserve origins |
+| `OPENOBSERVE_ALLOW_PRIVATE_BASE_URL` | `false` | Explicitly allow private/internal hosts after you have reviewed the deployment boundary |
+| `OPENOBSERVE_ALLOW_INSECURE_BASE_URL` | `false` | Explicitly allow `http://` origins; plaintext Basic Auth transport is not recommended |
 | `OPENOBSERVE_MASK_FIELDS` | built-in field list | Comma-separated field names to mask recursively |
 
 If you plan to run `npm run smoke:live`, it is helpful to also configure:
 
 - `OPENOBSERVE_DEFAULT_LOG_STREAM`
 - `OPENOBSERVE_DEFAULT_TRACE_STREAM`
+
+Security notes:
+
+- `OPENOBSERVE_BASE_URL` defaults to an HTTPS-only path so Basic Auth credentials are not sent over plaintext HTTP
+- Private or internal hosts are blocked by default; use `OPENOBSERVE_ALLOWED_BASE_URLS` for exact allowlisting or `OPENOBSERVE_ALLOW_PRIVATE_BASE_URL=true` only when that boundary is intentional
+- The client re-checks DNS resolution before requests so credentials are not sent to hosts that resolve to private/internal addresses unexpectedly
 
 Default query behavior:
 
@@ -187,7 +196,6 @@ Default query behavior:
 - `analyze_log_patterns`
 - `analyze_log_topk`
 - `analyze_log_timeline`
-- `search_sql`
 - `top_errors`
 - `get_log_context`
 
@@ -228,7 +236,6 @@ Recommended order:
 1. If the stream is known, use `search_logs` directly
 2. If the stream is unknown, use `list_streams` first and then run `search_logs` against the most likely `1` to `3` candidate streams
 3. `get_log_context`
-4. `search_sql` only if the generic tools are not enough
 
 This is the fastest path for request IDs, order IDs, trace IDs, service names, node names, request paths, or known error keywords. Prefer high-specificity clues such as short unique IDs, exact paths, and precise timestamps over generic exception terms.
 
@@ -275,7 +282,7 @@ This is useful for checking whether a stream, service, or failure mode already h
 
 Pagination conventions:
 
-- `search_sql`, `search_logs`, `search_values`, `top_errors`, `list_streams`, `find_slow_requests`, `correlate_logs_and_traces`, and `list_metric_names` support `limit` + `offset`
+- `search_logs`, `search_values`, `top_errors`, `list_streams`, `find_slow_requests`, `correlate_logs_and_traces`, and `list_metric_names` support `limit` + `offset`
 - `get_stream_settings`, `get_stream_schema`, `get_log_context`, `get_trace_summary`, `query_metrics_instant`, `query_metrics_range`, and `list_alerts` are detail-oriented tools and do not expose pagination
 - `search_values` uses the endpoint's returned shape when possible; if the backend does not expose native pagination, the server slices the returned values and reports that behavior explicitly
 
@@ -343,12 +350,6 @@ Pagination conventions:
 - What it does: buckets a log slice over time to show spikes and burst windows
 - Best for: identifying when an anomaly concentrated and aligning a log spike with a trace or metric event window
 - Boundary: it is time-distribution-oriented, not field-distribution-oriented or message-clustering-oriented
-
-#### `search_sql`
-
-- What it does: runs bounded read-only SQL when the generic tools are not enough
-- Best for: custom aggregations, filters, sorting, and pagination that do not fit the higher-level tools cleanly
-- Constraint: only `SELECT` is allowed, and it is best treated as an advanced fallback
 
 ### Metrics Tools
 

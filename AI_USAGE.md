@@ -16,7 +16,6 @@ Use:
 - `get_stream_settings`
 - `get_stream_schema`
 - `search_values`
-- `search_sql`
 
 Purpose:
 
@@ -24,7 +23,6 @@ Purpose:
 - inspect stream-level query settings, indexed fields, and distinct fields
 - identify useful fields such as `service_name`, `level`, `trace_id`, `span_id`, `status_code`
 - discover valid field values before filtering
-- fall back to `search_sql` only when a custom query shape is needed
 
 ### 2. If the user already has a log clue or business clue
 
@@ -32,7 +30,6 @@ Use:
 
 - `search_logs`
 - `get_log_context`
-- `search_sql`
 
 Purpose:
 
@@ -44,7 +41,6 @@ Suggested flow:
 1. run `search_logs` with `service_name`, keyword, order ID, request ID, trace ID, or other structured filters
 2. choose the most relevant log line
 3. run `get_log_context`
-4. if generic filtering is not enough, use `search_sql`
 
 ### 3. If broad error aggregation is actually needed
 
@@ -54,7 +50,6 @@ Use:
 - `search_logs`
 - `analyze_log_patterns`
 - `analyze_log_topk`
-- `search_sql`
 
 Purpose:
 
@@ -120,7 +115,6 @@ It should summarize:
 - `get_stream_schema`: understand fields and field hints
 - `search_values`: discover valid values for filtering
 - `search_logs`: fetch raw log evidence
-- `search_sql`: run custom read-only SQL when generic tools are not enough
 - `top_errors`: aggregate dominant error messages for broad scans
 - `analyze_log_patterns`: normalize and rank dominant recurring log patterns
 - `analyze_log_topk`: summarize the most frequent values for a chosen field
@@ -135,5 +129,5 @@ It should summarize:
 - Prefer structured filters over broad keyword-only scans when possible.
 - Use schema and value discovery before guessing field names.
 - Use stream settings to understand which fields are better suited for filtering.
-- Use `search_sql` as a fallback, not as the first tool by default.
+- Stay within the bounded MCP tools instead of inventing raw SQL or direct API calls.
 - Keep queries bounded and iterative.

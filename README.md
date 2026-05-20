@@ -36,7 +36,7 @@
         "@jokezc/openobserve-mcp"
       ],
       "env": {
-        "OPENOBSERVE_BASE_URL": "http://127.0.0.1:5080",
+        "OPENOBSERVE_BASE_URL": "https://openobserve.example.com",
         "OPENOBSERVE_USERNAME": "your_username",
         "OPENOBSERVE_PASSWORD": "your_password"
       }
@@ -59,7 +59,7 @@
         "C:\\sourceCode\\nodejs\\openobserve-mcp\\src\\index.js"
       ],
       "env": {
-        "OPENOBSERVE_BASE_URL": "http://127.0.0.1:5080",
+        "OPENOBSERVE_BASE_URL": "https://openobserve.example.com",
         "OPENOBSERVE_USERNAME": "your_username",
         "OPENOBSERVE_PASSWORD": "your_password"
       }
@@ -99,7 +99,7 @@ Copy-Item .env.example .env
 3. 填写 `.env`
 
 ```env
-OPENOBSERVE_BASE_URL=http://your-openobserve:5080
+OPENOBSERVE_BASE_URL=https://openobserve.example.com
 OPENOBSERVE_ORG_ID=default
 OPENOBSERVE_USERNAME=your_username
 OPENOBSERVE_PASSWORD=your_password
@@ -131,7 +131,7 @@ npm run smoke:live
 
 | 变量名 | 说明 |
 | --- | --- |
-| `OPENOBSERVE_BASE_URL` | OpenObserve 实例地址，例如 `http://127.0.0.1:5080` |
+| `OPENOBSERVE_BASE_URL` | OpenObserve 实例的 HTTPS origin，例如 `https://openobserve.example.com`。只允许 origin，不允许 path、query、fragment 或内嵌凭据 |
 | `OPENOBSERVE_ORG_ID` | OpenObserve 组织 ID，默认 `default` |
 | `OPENOBSERVE_USERNAME` | Basic Auth 用户名 |
 | `OPENOBSERVE_PASSWORD` | Basic Auth 密码 |
@@ -151,12 +151,21 @@ npm run smoke:live
 | `OPENOBSERVE_MAX_RANGE` | `31d` | 单次允许查询的最大时间跨度，支持 `7d`、`12h`、`30m`、`1d12h`，填 `0` 表示不限制。它限制的是 start/end 之间的跨度，不限制你查多久以前的数据 |
 | `OPENOBSERVE_MAX_LOG_ROWS` | `1000` | 日志类工具允许返回的最大行数，填 `0` 表示不限制 |
 | `OPENOBSERVE_MAX_STREAM_ROWS` | `500` | Stream 列表类工具允许返回的最大行数，填 `0` 表示不限制 |
+| `OPENOBSERVE_ALLOWED_BASE_URLS` | 空 | 允许访问的私有 / 内网 OpenObserve origin 精确白名单，逗号分隔 |
+| `OPENOBSERVE_ALLOW_PRIVATE_BASE_URL` | `false` | 显式允许私有 / 内网主机；仅在你确认部署边界后开启 |
+| `OPENOBSERVE_ALLOW_INSECURE_BASE_URL` | `false` | 显式允许 `http://` origin；不建议在 Basic Auth 场景下使用明文传输 |
 | `OPENOBSERVE_MASK_FIELDS` | 内置字段列表 | 需要递归脱敏的字段名，逗号分隔 |
 
 如果你准备跑 `npm run smoke:live`，建议额外配置：
 
 - `OPENOBSERVE_DEFAULT_LOG_STREAM`
 - `OPENOBSERVE_DEFAULT_TRACE_STREAM`
+
+安全说明：
+
+- 默认要求 `OPENOBSERVE_BASE_URL` 使用 HTTPS，避免通过明文 HTTP 发送 Basic Auth 凭据
+- 默认拒绝私有 / 内网主机；如果你的 OpenObserve 部署在内网，请使用 `OPENOBSERVE_ALLOWED_BASE_URLS` 精确白名单，或显式启用 `OPENOBSERVE_ALLOW_PRIVATE_BASE_URL=true`
+- 请求发出前会再次校验主机解析结果，避免把凭据发送到回解析到私网地址的目标
 
 默认查询行为：
 
@@ -185,7 +194,6 @@ npm run smoke:live
 - `analyze_log_patterns`
 - `analyze_log_topk`
 - `analyze_log_timeline`
-- `search_sql`
 - `top_errors`
 - `get_log_context`
 
@@ -226,7 +234,6 @@ npm run smoke:live
 1. 如果 Stream 已知，直接 `search_logs`
 2. 如果 Stream 未知，先 `list_streams`，再选最可能的 `1` 到 `3` 个候选 Stream 做 `search_logs`
 3. `get_log_context`
-4. 通用工具不够时再用 `search_sql`
 
 适合请求 ID、订单号、Trace ID、服务名、节点名、已知报错关键字这类定点排查场景。短唯一 ID、请求路径、精确时间这类高特异性线索要优先于通用异常名。
 
@@ -273,7 +280,7 @@ npm run smoke:live
 
 分页约定：
 
-- `search_sql`、`search_logs`、`search_values`、`top_errors`、`list_streams`、`find_slow_requests`、`correlate_logs_and_traces`、`list_metric_names` 支持 `limit` + `offset`
+- `search_logs`、`search_values`、`top_errors`、`list_streams`、`find_slow_requests`、`correlate_logs_and_traces`、`list_metric_names` 支持 `limit` + `offset`
 - `get_stream_settings`、`get_stream_schema`、`get_log_context`、`get_trace_summary`、`query_metrics_instant`、`query_metrics_range`、`list_alerts` 属于详情型工具，不提供分页
 - `search_values` 会优先使用接口返回结果做分页适配；如果后端不提供原生分页，则在返回结果上做切片并给出提示
 
@@ -341,12 +348,6 @@ npm run smoke:live
 - 作用：把一批日志按时间分桶，查看分布和高峰
 - 适合：看异常是否集中爆发，判断高峰时间段和突发窗口
 - 边界：它偏时间分布，不是 message 模式归类，也不是字段 TopK
-
-#### `search_sql`
-
-- 作用：在通用工具不够用时执行只读 SQL
-- 适合：更灵活的聚合、过滤、排序、分页，或通用工具表达不了的查询
-- 约束：只允许 `SELECT`；更适合高级查询，不建议作为默认第一步
 
 ### Metrics 分析类
 
