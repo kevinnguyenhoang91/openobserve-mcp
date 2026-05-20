@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildContainsClause, buildEqualityClauses, buildWhereClause, quoteIdentifierForFrom } from "../src/sql.js";
 import { maskSensitiveData } from "../src/sanitize.js";
-import { parseDurationToMicros, resolveTimeRange } from "../src/time.js";
+import { parseDateTimeToMicros, parseDurationToMicros, resolveTimeRange } from "../src/time.js";
 
 test("buildContainsClause escapes keywords and quoted field names", () => {
   assert.equal(
@@ -68,6 +68,12 @@ test("maskSensitiveData recursively masks configured fields", () => {
 test("parseDurationToMicros supports compound durations and rejects malformed values", () => {
   assert.equal(parseDurationToMicros("1d12h30m45s"), 131_445_000_000);
   assert.throws(() => parseDurationToMicros("10x"), /must look like/);
+});
+
+test("parseDateTimeToMicros accepts explicit offset variants", () => {
+  const expected = parseDateTimeToMicros("2026-05-19T10:09:14+08:00");
+  assert.equal(parseDateTimeToMicros("2026-05-19T10:09:14+0800"), expected);
+  assert.equal(parseDateTimeToMicros("2026-05-19T10:09:14+08"), expected);
 });
 
 test("resolveTimeRange respects default lookback and max range", () => {

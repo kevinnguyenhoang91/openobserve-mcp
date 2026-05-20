@@ -112,11 +112,15 @@ test("request redacts upstream error bodies and query strings", async () => {
   client.lookupHostname = async () => [{ address: "93.184.216.34", family: 4 }];
 
   const originalFetch = global.fetch;
-  global.fetch = async () => ({
+  let capturedOptions;
+  global.fetch = async (_url, options) => {
+    capturedOptions = options;
+    return {
     ok: false,
     status: 502,
     statusText: "Bad Gateway",
-  });
+    };
+  };
 
   try {
     await assert.rejects(
@@ -130,6 +134,7 @@ test("request redacts upstream error bodies and query strings", async () => {
         return true;
       },
     );
+    assert.equal(capturedOptions.redirect, "error");
   } finally {
     global.fetch = originalFetch;
   }

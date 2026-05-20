@@ -55,6 +55,7 @@ export class OpenObserveClient {
 
     const response = await fetch(url, {
       method,
+      redirect: "error",
       headers: {
         Authorization: this.authorization,
         "Content-Type": "application/json",
