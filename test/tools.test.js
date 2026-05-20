@@ -49,6 +49,11 @@ function createHarness(overrides = {}) {
   return { tools, client, config };
 }
 
+test("registerTools does not expose search_sql", () => {
+  const { tools } = createHarness();
+  assert.equal(tools.has("search_sql"), false);
+});
+
 test("analyze_log_patterns normalizes dynamic message fragments", async () => {
   const { tools } = createHarness({
     client: {

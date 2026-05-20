@@ -1,27 +1,42 @@
+import { lookup as dnsLookup } from "node:dns/promises";
 import { formatMicros } from "./time.js";
+import { isPrivateOrInternalAddress } from "./network.js";
 
 function buildAuthorizationHeader(config) {
   const token = Buffer.from(`${config.username}:${config.password}`).toString("base64");
   return `Basic ${token}`;
 }
 
-async function parseJsonResponse(response) {
-  const text = await response.text();
-  if (!text) {
-    return null;
-  }
+function isTrustedPrivateOrigin(config, url) {
+  return config.allowPrivateBaseUrl || config.allowedBaseUrls?.includes(url.origin);
+}
 
-  try {
-    return JSON.parse(text);
-  } catch {
-    return text;
-  }
+function formatRequestPath(method, url) {
+  return `${method.toUpperCase()} ${url.pathname}`;
 }
 
 export class OpenObserveClient {
   constructor(config) {
     this.config = config;
     this.authorization = buildAuthorizationHeader(config);
+  }
+
+  async lookupHostname(hostname) {
+    return dnsLookup(hostname, { all: true, verbatim: true });
+  }
+
+  async assertSafeRequestTarget(url) {
+    if (isTrustedPrivateOrigin(this.config, url)) {
+      return;
+    }
+
+    const addresses = await this.lookupHostname(url.hostname);
+    const blockedAddress = addresses.find((entry) => isPrivateOrInternalAddress(entry.address));
+    if (blockedAddress) {
+      throw new Error(
+        `OpenObserve request blocked because ${url.hostname} resolves to a private or internal address (${blockedAddress.address})`,
+      );
+    }
   }
 
   async request(pathname, { method = "GET", query, body } = {}) {
@@ -36,8 +51,11 @@ export class OpenObserveClient {
       }
     }
 
+    await this.assertSafeRequestTarget(url);
+
     const response = await fetch(url, {
       method,
+      redirect: "error",
       headers: {
         Authorization: this.authorization,
         "Content-Type": "application/json",
@@ -45,13 +63,22 @@ export class OpenObserveClient {
       body: body ? JSON.stringify(body) : undefined,
     });
 
-    const payload = await parseJsonResponse(response);
     if (!response.ok) {
-      const details = typeof payload === "string" ? payload : JSON.stringify(payload);
-      throw new Error(`OpenObserve request failed (${response.status} ${response.statusText}): ${details}`);
+      throw new Error(
+        `OpenObserve request failed (${response.status} ${response.statusText}) for ${formatRequestPath(method, url)}`,
+      );
     }
 
-    return payload;
+    const text = await response.text();
+    if (!text) {
+      return null;
+    }
+
+    try {
+      return JSON.parse(text);
+    } catch {
+      return text;
+    }
   }
 
   async search({

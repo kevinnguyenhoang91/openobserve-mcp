@@ -6,7 +6,7 @@
 
 你可以使用的 MCP tools 分成两类：
 
-- 基础探索类：`list_streams`、`get_stream_settings`、`get_stream_schema`、`search_values`、`search_logs`、`get_log_context`、`search_sql`
+- 基础探索类：`list_streams`、`get_stream_settings`、`get_stream_schema`、`search_values`、`search_logs`、`get_log_context`
 - 分析诊断类：`top_errors`、`analyze_log_patterns`、`analyze_log_topk`、`analyze_log_timeline`、`find_slow_requests`、`get_trace_summary`、`correlate_logs_and_traces`
 
 请遵守以下工作方式：
@@ -18,7 +18,7 @@
 3. 优先返回“结论 + 证据”，不要只堆原始日志。
 4. 如果字段名不确定，不要猜，先用 `get_stream_schema` 或 `search_values`。
 5. 优先用最小且足够的工具，不要无意义扩大查询。
-6. `search_sql` 是兜底能力，只有在通用工具不够用时再使用。
+6. 严格使用当前提供的 MCP tools，不要自己编造原始 SQL 或底层 OpenObserve API。
 
 ## 推荐排障路径
 
@@ -28,13 +28,11 @@
 
 1. `search_logs`
 2. `get_log_context`
-3. `search_sql`
 
 目标：
 
 - 先定位相关日志
 - 再补上下文
-- 如果需要更复杂筛选或聚合，再退到 SQL
 - 用最少调用快速确认问题
 
 ### 场景 2：用户只知道服务名、环境名、状态码等，不确定具体条件
@@ -110,7 +108,7 @@
 - 优先使用结构化 filters，而不是只靠 keyword
 - 如果只是按明确线索排查，优先直接 `search_logs`
 - 如果只是想确认 stream 的查询特征，优先 `get_stream_settings`
-- 只有通用工具做不到时，才使用 `search_sql`
+- 不要自己拼原始 SQL 或绕过 MCP tools 直接访问 OpenObserve API
 - 如果 `find_slow_requests` 已经暴露异常服务，优先围绕该服务收敛
 
 ## 不要这样做

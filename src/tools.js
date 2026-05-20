@@ -481,39 +481,6 @@ async function getTraceDataWithFallback(client, { streamName, traceId, startTime
   }
 }
 
-function normalizeSql(sql) {
-  return sql.trim().replace(/;+\s*$/, "");
-}
-
-function assertReadOnlySql(sql) {
-  const normalized = normalizeSql(sql);
-  const lowered = normalized.toLowerCase();
-
-  if (!lowered.startsWith("select ")) {
-    throw new Error("Only SELECT queries are allowed");
-  }
-
-  const forbiddenPatterns = [
-    /\binsert\b/,
-    /\bupdate\b/,
-    /\bdelete\b/,
-    /\bdrop\b/,
-    /\balter\b/,
-    /\bcreate\b/,
-    /\btruncate\b/,
-    /\bgrant\b/,
-    /\brevoke\b/,
-    /\bmerge\b/,
-    /\bcall\b/,
-  ];
-
-  if (forbiddenPatterns.some((pattern) => pattern.test(lowered))) {
-    throw new Error("Only read-only SELECT queries are allowed");
-  }
-
-  return normalized;
-}
-
 function summarizeStreamSettings(settings = {}) {
   return {
     distinctFields: Array.isArray(settings.distinct_value_fields)
@@ -533,45 +500,6 @@ function summarizeStreamSettings(settings = {}) {
 }
 
 export function registerTools(server, client, config) {
-  server.registerTool(
-    "search_sql",
-    {
-      title: "Search SQL",
-      description: "Run a bounded read-only SQL query against OpenObserve only when the generic tools are not enough. Do not use this as the default first step for alert investigation when search_logs, get_log_context, schema discovery, or trace tools already fit the problem.",
-      inputSchema: {
-        sql: z.string().describe("Read-only SELECT SQL query."),
-        streamType: z.enum(["logs", "metrics", "traces"]).optional().describe("OpenObserve stream type for the query."),
-        lookback: z.string().optional().describe("Relative time range like 7d, 12h, 30m, or 1d12h30m."),
-        startTime: z.number().int().optional().describe("Start time in microseconds."),
-        endTime: z.number().int().optional().describe("End time in microseconds."),
-        limit: z.number().int().positive().optional().describe("Maximum rows requested from OpenObserve for this query."),
-        offset: z.number().int().min(0).optional().describe("Result offset for pagination."),
-      },
-    },
-    async (input) => {
-      const { startTime, endTime } = withTimeRange(config, input, {});
-      const sql = assertReadOnlySql(input.sql);
-      const limit = clamp(input.limit ?? config.defaultLogRows, config.maxLogRows);
-      const offset = input.offset ?? 0;
-      const response = await client.search({
-        sql,
-        streamType: input.streamType ?? "logs",
-        startTime,
-        endTime,
-        size: limit,
-        from: offset,
-      });
-
-      return textResult("SQL search results", {
-        streamType: input.streamType ?? "logs",
-        sql,
-        range: client.describeRange(startTime, endTime),
-        pagination: buildPagination(limit, offset, response?.total ?? null),
-        ...buildSearchResultPayload(config, response),
-      });
-    },
-  );
-
   server.registerTool(
     "get_stream_settings",
     {
