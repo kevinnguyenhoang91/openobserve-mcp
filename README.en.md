@@ -366,6 +366,7 @@ Pagination conventions:
 
 - What it does: evaluates a PromQL expression over a time range
 - Best for: reviewing trends, spikes, fluctuations, and peaks, and aligning a metric anomaly with logs or traces
+- Summary: `summary` includes `resultType`, `seriesCount`, `totalSamples`, and `empty` for quick time-series volume/no-data interpretation
 - Boundary: `query_metrics_instant` is for a single evaluation point; this one is for a time series
 
 ### Alert Inspection Tools

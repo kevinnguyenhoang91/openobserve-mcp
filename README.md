@@ -364,6 +364,7 @@ npm run smoke:live
 
 - 作用：查询某个 PromQL 表达式在一段时间内的趋势
 - 适合：看趋势、波动、峰值、突增，并和 logs / traces 对齐故障时间窗口
+- 摘要：`summary` 包含 `resultType`、`seriesCount`、`totalSamples`、`empty`，可快速判断时间序列规模和是否无数据
 - 边界：`query_metrics_instant` 看单点；`query_metrics_range` 看时间序列
 
 ### Alerts 查看类

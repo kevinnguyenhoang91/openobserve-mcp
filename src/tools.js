@@ -356,10 +356,23 @@ function microsToSeconds(micros) {
 
 function summarizeMetricSeries(response) {
   const series = Array.isArray(response?.data?.result) ? response.data.result : [];
+  const totalSamples = series.reduce((count, item) => {
+    if (Array.isArray(item?.values)) {
+      return count + item.values.length;
+    }
+
+    if (Array.isArray(item?.value)) {
+      return count + 1;
+    }
+
+    return count;
+  }, 0);
   return {
     status: response?.status ?? null,
     resultType: response?.data?.resultType ?? null,
     seriesCount: series.length,
+    totalSamples,
+    empty: totalSamples === 0,
   };
 }
 

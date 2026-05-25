@@ -155,6 +155,68 @@ test("query_metrics_instant summarizes vector results", async () => {
   assert.equal(result.structuredContent.result.status, "success");
 });
 
+test("query_metrics_range summarizes matrix samples and non-empty status", async () => {
+  const { tools } = createHarness({
+    client: {
+      queryMetricsRange: async ({ query, start, end, step }) => ({
+        status: "success",
+        echo: { query, start, end, step },
+        data: {
+          resultType: "matrix",
+          result: [
+            {
+              metric: { service: "api" },
+              values: [
+                [start, "12"],
+                [end, "15"],
+              ],
+            },
+            {
+              metric: { service: "worker" },
+              values: [[end, "3"]],
+            },
+          ],
+        },
+      }),
+    },
+  });
+
+  const result = await tools.get("query_metrics_range").handler({
+    query: "sum(rate(http_requests_total[5m]))",
+    lookback: "1h",
+    step: 60,
+  });
+
+  assert.equal(result.structuredContent.summary.resultType, "matrix");
+  assert.equal(result.structuredContent.summary.seriesCount, 2);
+  assert.equal(result.structuredContent.summary.totalSamples, 3);
+  assert.equal(result.structuredContent.summary.empty, false);
+});
+
+test("query_metrics_range marks empty matrix payloads as empty", async () => {
+  const { tools } = createHarness({
+    client: {
+      queryMetricsRange: async () => ({
+        status: "success",
+        data: {
+          resultType: "matrix",
+          result: [],
+        },
+      }),
+    },
+  });
+
+  const result = await tools.get("query_metrics_range").handler({
+    query: "sum(rate(http_requests_total[5m]))",
+    lookback: "1h",
+  });
+
+  assert.equal(result.structuredContent.summary.resultType, "matrix");
+  assert.equal(result.structuredContent.summary.seriesCount, 0);
+  assert.equal(result.structuredContent.summary.totalSamples, 0);
+  assert.equal(result.structuredContent.summary.empty, true);
+});
+
 test("list_alerts normalizes alert list payloads", async () => {
   const { tools } = createHarness({
     client: {
