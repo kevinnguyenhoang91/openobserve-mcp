@@ -447,6 +447,43 @@ function summarizeTraceAggregate(hit) {
   };
 }
 
+function toFiniteNumber(value) {
+  const parsed = typeof value === "string" ? Number(value) : value;
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function getTraceDurationScore(trace) {
+  if (!trace || typeof trace !== "object") {
+    return Number.NEGATIVE_INFINITY;
+  }
+
+  const durationMicros = [
+    trace.duration,
+    trace.durationMicros,
+    trace.duration_micros,
+    trace.duration_us,
+    trace.latency,
+    trace.latencyMicros,
+    trace.latency_micros,
+    trace.latency_us,
+  ]
+    .map(toFiniteNumber)
+    .find((value) => value !== null);
+
+  return durationMicros ?? Number.NEGATIVE_INFINITY;
+}
+
+function sortTraceHitsByDuration(response) {
+  if (!response || typeof response !== "object" || !Array.isArray(response.hits)) {
+    return response;
+  }
+
+  return {
+    ...response,
+    hits: [...response.hits].sort((left, right) => getTraceDurationScore(right) - getTraceDurationScore(left)),
+  };
+}
+
 async function getTraceDataWithFallback(client, { streamName, traceId, startTime, endTime }) {
   try {
     const dag = await client.getTraceDag({
@@ -1370,12 +1407,13 @@ export function registerTools(server, client, config) {
         sortBy: "duration",
         sortOrder: "desc",
       });
+      const sortedResponse = sortTraceHitsByDuration(response);
 
       return textResult("Slow traces", {
         streamName,
         range: client.describeRange(startTime, endTime),
-        pagination: buildPagination(limit, offset, response?.total ?? null),
-        result: sanitize(config, response),
+        pagination: buildPagination(limit, offset, sortedResponse?.total ?? null),
+        result: sanitize(config, sortedResponse),
       });
     },
   );

@@ -485,6 +485,60 @@ test("search_values adds schema guidance when a field is missing", async () => {
   );
 });
 
+test("find_slow_requests forwards filter and bounded controls to trace query", async () => {
+  let capturedInput = null;
+  const { tools } = createHarness({
+    client: {
+      getLatestTraces: async (input) => {
+        capturedInput = input;
+        return { total: 0, hits: [] };
+      },
+    },
+  });
+
+  await tools.get("find_slow_requests").handler({
+    streamName: "prod_traces",
+    filter: "service_name='gateway'",
+    lookback: "30m",
+    limit: 25,
+    offset: 10,
+  });
+
+  assert.equal(capturedInput.streamName, "prod_traces");
+  assert.equal(capturedInput.filter, "service_name='gateway'");
+  assert.equal(capturedInput.from, 10);
+  assert.equal(capturedInput.size, 25);
+  assert.equal(capturedInput.sortBy, "duration");
+  assert.equal(capturedInput.sortOrder, "desc");
+  assert.equal(typeof capturedInput.startTime, "number");
+  assert.equal(typeof capturedInput.endTime, "number");
+});
+
+test("find_slow_requests returns traces sorted by descending duration", async () => {
+  const { tools } = createHarness({
+    client: {
+      getLatestTraces: async () => ({
+        total: 3,
+        hits: [
+          { trace_id: "t-1", duration: 15 },
+          { trace_id: "t-2", duration: 50 },
+          { trace_id: "t-3", duration: 20 },
+        ],
+      }),
+    },
+  });
+
+  const result = await tools.get("find_slow_requests").handler({
+    lookback: "15m",
+    limit: 10,
+  });
+
+  assert.deepEqual(
+    result.structuredContent.result.hits.map((item) => item.trace_id),
+    ["t-2", "t-3", "t-1"],
+  );
+});
+
 test("get_trace_summary can include full dag details when requested", async () => {
   const { tools } = createHarness({
     client: {

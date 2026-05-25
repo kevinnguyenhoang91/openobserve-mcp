@@ -381,6 +381,7 @@ Pagination conventions:
 
 - What it does: finds the slowest traces in a recent time range
 - Best for: user reports about slowness, latency, or timeouts
+- Behavior: supports `filter`, bounded time controls (`lookback` / `startTime` / `endTime`), `limit`, and `offset`, and always returns traces sorted by descending duration (with server-side fallback sorting if backend ordering is inconsistent)
 - Boundary: it finds suspicious traces first; `get_trace_summary` inspects a known trace ID
 
 #### `get_trace_summary`
