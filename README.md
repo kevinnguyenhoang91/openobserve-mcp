@@ -379,6 +379,7 @@ npm run smoke:live
 
 - 作用：查最近一段时间最慢的 traces
 - 适合：用户反馈“请求慢了”“延迟升高”时，先找最可疑的 trace
+- 约定：支持 `filter`、`lookback` / `startTime` / `endTime`、`limit`、`offset`，并按耗时降序返回结果（后端排序异常时会在服务端再次兜底排序）
 - 边界：它解决“先找异常 trace”，不是直接看某个已知 traceId 的详情
 
 #### `get_trace_summary`
