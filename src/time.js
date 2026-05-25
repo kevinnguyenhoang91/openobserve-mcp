@@ -48,9 +48,11 @@ export function parseDateTimeToMicros(value, label = "time") {
     throw new Error(`${label} must not be empty`);
   }
 
-  const isoLike = normalized.includes("T")
+  const isoWithT = normalized.includes("T")
     ? normalized
     : normalized.replace(" ", "T");
+  const hasTimezone = /Z$|[+-]\d{2}:?\d{2}$/.test(isoWithT);
+  const isoLike = hasTimezone ? isoWithT : isoWithT + "Z";
   const millis = Date.parse(isoLike);
 
   if (Number.isNaN(millis)) {

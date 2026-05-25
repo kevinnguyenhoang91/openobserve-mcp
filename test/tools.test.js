@@ -534,6 +534,6 @@ test("search_logs accepts readable start and end datetime strings", async () => 
     keyword: "k4szB4jM",
   });
 
-  assert.equal(capturedRange.startTime, 1779156554000000);
-  assert.equal(capturedRange.endTime, 1779157154000000);
+  assert.equal(capturedRange.startTime, 1779185354000000);
+  assert.equal(capturedRange.endTime, 1779185954000000);
 });
