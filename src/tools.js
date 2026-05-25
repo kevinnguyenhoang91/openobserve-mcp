@@ -368,6 +368,14 @@ function normalizeAlertList(response) {
     return response.list;
   }
 
+  if (Array.isArray(response?.alerts)) {
+    return response.alerts;
+  }
+
+  if (Array.isArray(response?.data)) {
+    return response.data;
+  }
+
   if (Array.isArray(response)) {
     return response;
   }
