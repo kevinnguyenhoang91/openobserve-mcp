@@ -337,6 +337,32 @@ Pagination conventions:
 - What it does: ranks the most frequent values of a chosen field
 - Best for: seeing which service, namespace, level, or status code dominates a log slice
 - Boundary: it is field-distribution-oriented, not message-pattern-oriented or time-distribution-oriented
+- Example (lookback + bounded analyzed rows):
+
+```json
+{
+  "streamName": "prod_management",
+  "field": "service_name",
+  "keyword": "timeout",
+  "filters": { "level": "ERROR" },
+  "lookback": "30m",
+  "limit": 200,
+  "top": 5
+}
+```
+
+- Example (explicit start/end range):
+
+```json
+{
+  "streamName": "prod_management",
+  "field": "status_code",
+  "start": "2026-05-19 10:09:14",
+  "end": "2026-05-19 10:19:14",
+  "limit": 300,
+  "top": 10
+}
+```
 
 #### `analyze_log_timeline`
 
