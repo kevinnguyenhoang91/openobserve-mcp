@@ -106,6 +106,96 @@ test("analyze_log_topk groups by the requested field", async () => {
   });
 });
 
+test("analyze_log_timeline buckets rows and reports peak bucket", async () => {
+  const { tools } = createHarness({
+    client: {
+      search: async () => ({
+        total: 4,
+        hits: [
+          { _timestamp: 300_000_000 },
+          { _timestamp: 420_000_000 },
+          { _timestamp: 610_000_000 },
+          { _timestamp: 620_000_000 },
+        ],
+      }),
+    },
+  });
+
+  const result = await tools.get("analyze_log_timeline").handler({
+    lookback: "30m",
+    bucketMinutes: 5,
+  });
+
+  assert.equal(result.structuredContent.analysis.bucketCount, 2);
+  assert.deepEqual(result.structuredContent.analysis.buckets, [
+    { bucketStart: 300_000_000, bucketStartIso: "1970-01-01T00:05", count: 2 },
+    { bucketStart: 600_000_000, bucketStartIso: "1970-01-01T00:10", count: 2 },
+  ]);
+  assert.deepEqual(result.structuredContent.analysis.peakBucket, {
+    bucketStart: 300_000_000,
+    bucketStartIso: "1970-01-01T00:05",
+    count: 2,
+  });
+});
+
+test("analyze_log_timeline skips rows with invalid timestamps", async () => {
+  const { tools } = createHarness({
+    client: {
+      search: async () => ({
+        total: 4,
+        hits: [
+          { _timestamp: "not-a-number" },
+          { _timestamp: -1 },
+          { _timestamp: 0 },
+          { _timestamp: 300_000_000 },
+        ],
+      }),
+    },
+  });
+
+  const result = await tools.get("analyze_log_timeline").handler({
+    lookback: "30m",
+  });
+
+  assert.equal(result.structuredContent.analysis.analyzedRows, 1);
+  assert.equal(result.structuredContent.analysis.skippedRows, 3);
+  assert.equal(result.structuredContent.analysis.bucketCount, 1);
+});
+
+test("analyze_log_timeline forwards explicit time windows and custom timestamp fields", async () => {
+  let capturedRequest = null;
+  const { tools } = createHarness({
+    client: {
+      search: async (request) => {
+        capturedRequest = request;
+        return {
+          total: 1,
+          hits: [{ ts: 600_000_000 }],
+        };
+      },
+    },
+  });
+
+  const result = await tools.get("analyze_log_timeline").handler({
+    streamName: "app_logs",
+    timestampField: "ts",
+    bucketMinutes: 10,
+    startTime: 100_000_000,
+    endTime: 400_000_000,
+    limit: 25,
+    offset: 5,
+  });
+
+  assert.equal(capturedRequest.startTime, 100_000_000);
+  assert.equal(capturedRequest.endTime, 400_000_000);
+  assert.equal(capturedRequest.size, 25);
+  assert.equal(capturedRequest.from, 5);
+  assert.equal(result.structuredContent.range, "100000000->400000000");
+  assert.equal(result.structuredContent.analysis.timestampField, "ts");
+  assert.equal(result.structuredContent.analysis.bucketMinutes, 10);
+  assert.equal(result.structuredContent.analysis.analyzedRows, 1);
+});
+
 test("list_metric_names filters and paginates returned metric names", async () => {
   const { tools } = createHarness({
     client: {

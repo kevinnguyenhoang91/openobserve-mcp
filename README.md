@@ -341,6 +341,9 @@ npm run smoke:live
 - 作用：把一批日志按时间分桶，查看分布和高峰
 - 适合：看异常是否集中爆发，判断高峰时间段和突发窗口
 - 边界：它偏时间分布，不是 message 模式归类，也不是字段 TopK
+- 调参建议：先用 `bucketMinutes=5`，长时间窗口适当加大分桶，短时故障排查可减小分桶粒度
+- 时间建议：快速巡检用 `lookback`，确定事故窗口后优先改用明确的 `startTime` / `endTime`
+- 下一步：定位到高峰时间后，用 `search_logs` 回看原始证据，再用 `analyze_log_topk` 看字段集中度
 
 #### `search_sql`
 

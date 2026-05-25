@@ -343,6 +343,9 @@ Pagination conventions:
 - What it does: buckets a log slice over time to show spikes and burst windows
 - Best for: identifying when an anomaly concentrated and aligning a log spike with a trace or metric event window
 - Boundary: it is time-distribution-oriented, not field-distribution-oriented or message-clustering-oriented
+- Tuning hint: start with `bucketMinutes=5`; use larger buckets for long windows and smaller buckets when investigating short incidents
+- Time range hint: use `lookback` for quick scans, and switch to explicit `startTime` / `endTime` once you know the exact incident window
+- Next step: after finding a spike window, use `search_logs` for raw evidence and `analyze_log_topk` for field-level concentration
 
 #### `search_sql`
 
