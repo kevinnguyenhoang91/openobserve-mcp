@@ -315,6 +315,103 @@ test("correlate_logs_and_traces uses configured default log columns", async () =
   assert.match(searches[0], /SELECT "_timestamp", "message" FROM "app_logs"/);
 });
 
+test("correlate_logs_and_traces uses explicit override fields and reports their source", async () => {
+  let capturedSql = null;
+  const { tools } = createHarness({
+    client: {
+      getTraceDag: async () => ({
+        nodes: [
+          {
+            span_id: "span-1",
+            service_name: "checkout",
+            operation_name: "POST /pay",
+          },
+        ],
+        edges: [],
+      }),
+      getStreamSchema: async () => ({
+        schema: [
+          { name: "trace_id" },
+          { name: "span_id" },
+          { name: "service_name" },
+        ],
+      }),
+      search: async ({ sql }) => {
+        capturedSql = sql;
+        return { total: 0, hits: [] };
+      },
+    },
+  });
+
+  const result = await tools.get("correlate_logs_and_traces").handler({
+    traceId: "trace-1",
+    lookback: "15m",
+    logTraceField: "x_trace",
+    logSpanField: "x_span",
+    logServiceField: "x_service",
+  });
+
+  assert.match(capturedSql, /"x_trace" = 'trace-1'/);
+  assert.match(capturedSql, /"x_span" = 'span-1'/);
+  assert.match(capturedSql, /"x_service" = 'checkout'/);
+  assert.deepEqual(result.structuredContent.correlation.requestedOverrides, {
+    logTraceField: "x_trace",
+    logSpanField: "x_span",
+    logServiceField: "x_service",
+  });
+  assert.deepEqual(result.structuredContent.correlation.fieldSelection, {
+    logTraceField: { value: "x_trace", source: "override" },
+    logSpanField: { value: "x_span", source: "override" },
+    logServiceField: { value: "x_service", source: "override" },
+  });
+});
+
+test("correlate_logs_and_traces reports inferred field sources when overrides are absent", async () => {
+  let capturedSql = null;
+  const { tools } = createHarness({
+    client: {
+      getTraceDag: async () => ({
+        nodes: [
+          {
+            span_id: "span-1",
+            service_name: "checkout",
+            operation_name: "POST /pay",
+          },
+        ],
+        edges: [],
+      }),
+      getStreamSchema: async () => ({
+        schema: [
+          { name: "trace_id" },
+          { name: "span_id" },
+          { name: "service_name" },
+        ],
+      }),
+      search: async ({ sql }) => {
+        capturedSql = sql;
+        return { total: 0, hits: [] };
+      },
+    },
+  });
+
+  const result = await tools.get("correlate_logs_and_traces").handler({
+    traceId: "trace-1",
+    lookback: "15m",
+  });
+
+  assert.match(capturedSql, /"trace_id" = 'trace-1'/);
+  assert.match(capturedSql, /"span_id" = 'span-1'/);
+  assert.match(capturedSql, /"service_name" = 'checkout'/);
+  assert.equal(result.structuredContent.correlation.requestedOverrides.logTraceField, undefined);
+  assert.equal(result.structuredContent.correlation.requestedOverrides.logSpanField, undefined);
+  assert.equal(result.structuredContent.correlation.requestedOverrides.logServiceField, undefined);
+  assert.deepEqual(result.structuredContent.correlation.fieldSelection, {
+    logTraceField: { value: "trace_id", source: "inferred" },
+    logSpanField: { value: "span_id", source: "inferred" },
+    logServiceField: { value: "service_name", source: "inferred" },
+  });
+});
+
 test("search_logs does not truncate message when char limit is zero", async () => {
   const longMessage = "x".repeat(1200);
   const { tools } = createHarness({
