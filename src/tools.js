@@ -343,6 +343,7 @@ function normalizePatternMessage(message) {
     .replace(/\b0x[0-9a-f]+\b/gi, "<HEX>")
     .replace(/\b\d+\b/g, "<NUM>")
     .replace(/"[^"]{0,100}"/g, '"<STR>"')
+    .replace(/'[^']{0,100}'/g, "'<STR>'")
     .trim();
 }
 
@@ -769,7 +770,7 @@ export function registerTools(server, client, config) {
       }
 
       const patterns = [...counts.entries()]
-        .sort((left, right) => right[1] - left[1])
+        .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
         .slice(0, top)
         .map(([pattern, count]) => ({
           pattern,
