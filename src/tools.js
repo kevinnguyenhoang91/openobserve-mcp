@@ -1261,6 +1261,15 @@ export function registerTools(server, client, config) {
       const logTraceField = input.logTraceField ?? inferredFields.traceIdField;
       const logSpanField = input.logSpanField ?? inferredFields.spanIdField;
       const logServiceField = input.logServiceField ?? inferredFields.serviceField;
+      const requestedOverrides = {
+        logTraceField: input.logTraceField,
+        logSpanField: input.logSpanField,
+        logServiceField: input.logServiceField,
+      };
+      const selectField = (requested, resolved) => ({
+        value: resolved ?? null,
+        source: requested ? "override" : (resolved ? "inferred" : "unresolved"),
+      });
 
       const traceMatchClause = logTraceField
         ? `${quoteIdentifierForFrom(logTraceField)} = ${quoteLiteral(input.traceId)}`
@@ -1307,6 +1316,12 @@ export function registerTools(server, client, config) {
         traceSource: traceData.mode,
         traceWarning: traceData.warning,
         correlation: {
+          requestedOverrides,
+          fieldSelection: {
+            logTraceField: selectField(input.logTraceField, logTraceField),
+            logSpanField: selectField(input.logSpanField, logSpanField),
+            logServiceField: selectField(input.logServiceField, logServiceField),
+          },
           inferredFields: {
             logTraceField,
             logSpanField,

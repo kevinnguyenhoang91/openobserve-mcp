@@ -394,6 +394,8 @@ Pagination conventions:
 - What it does: takes a known `traceId`, fetches trace context, and searches related logs
 - Best for: bridging trace evidence back to concrete logs and following `trace_id`, `span_id`, and `service_name` together
 - Boundary: `get_trace_summary` focuses on the trace itself; this tool focuses on trace-log correlation
+- Field override inputs: `logTraceField`, `logSpanField`, and `logServiceField` let you force the log correlation columns when schema inference is not enough
+- Response metadata: `structuredContent.correlation.requestedOverrides` and `structuredContent.correlation.fieldSelection` explicitly show whether each field came from an override, inference, or remained unresolved
 
 ## Design Principles
 

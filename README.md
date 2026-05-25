@@ -392,6 +392,8 @@ npm run smoke:live
 - 作用：已知 `traceId` 后，自动回捞相关日志并结合 trace 信息一起看
 - 适合：从 trace 收敛到具体日志证据，沿着 `trace_id`、`span_id`、`service_name` 三类线索一起找证据
 - 边界：`get_trace_summary` 主要看 trace 自身；这个 tool 主要做 trace 和日志的桥接
+- 字段覆盖参数：`logTraceField`、`logSpanField`、`logServiceField` 可在自动推断不足时显式指定日志关联字段
+- 返回元数据：`structuredContent.correlation.requestedOverrides` 与 `structuredContent.correlation.fieldSelection` 会明确标记每个字段来自覆盖、推断，或仍未解析
 
 ## 开发与发布
 
