@@ -174,6 +174,67 @@ test("list_alerts normalizes alert list payloads", async () => {
   assert.equal(result.structuredContent.alerts[1].enabled, false);
 });
 
+test("get_stream_settings returns stream metadata with query-planning hints", async () => {
+  const { tools } = createHarness({
+    client: {
+      getStreamDetails: async () => ({
+        stream_name: "app_logs",
+        stream_type: "logs",
+        storage_type: "disk",
+        total_fields: 12,
+        stats: { compressed_size: 1024 },
+        settings: {
+          distinct_value_fields: [{ name: "service_name" }, { name: "level" }],
+          full_text_search_keys: ["message", "exception"],
+          index_fields: ["service_name", "trace_id"],
+          partition_keys: [{ field: "service_name" }, { field: "env" }],
+          data_retention: 90,
+          max_query_range: 604800,
+          store_original_data: true,
+          index_all_values: false,
+          flatten_level: 2,
+        },
+      }),
+    },
+  });
+
+  const result = await tools.get("get_stream_settings").handler({
+    streamName: "app_logs",
+    streamType: "logs",
+  });
+
+  assert.equal(result.structuredContent.streamName, "app_logs");
+  assert.equal(result.structuredContent.summary.totalFields, 12);
+  assert.equal(result.structuredContent.summary.storageType, "disk");
+  assert.deepEqual(result.structuredContent.summary.queryHints, {
+    distinctFields: ["service_name", "level"],
+    fullTextSearchKeys: ["message", "exception"],
+    indexFields: ["service_name", "trace_id"],
+    partitionFields: ["service_name", "env"],
+    dataRetention: 90,
+    maxQueryRange: 604800,
+    storeOriginalData: true,
+    indexAllValues: false,
+    flattenLevel: 2,
+  });
+  assert.equal(result.structuredContent.stream.stream_name, "app_logs");
+});
+
+test("get_stream_settings surfaces stream lookup errors", async () => {
+  const { tools } = createHarness({
+    client: {
+      getStreamDetails: async () => {
+        throw new Error("stream not found");
+      },
+    },
+  });
+
+  await assert.rejects(
+    () => tools.get("get_stream_settings").handler({ streamName: "missing" }),
+    /stream not found/,
+  );
+});
+
 test("top_errors aggregates frequent errors", async () => {
   let capturedSql = null;
   const { tools } = createHarness({
