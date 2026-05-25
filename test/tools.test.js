@@ -201,6 +201,69 @@ test("top_errors aggregates frequent errors", async () => {
   assert.equal(result.structuredContent.result.hits[0].error_count, 12);
 });
 
+test("search_sql accepts bounded select queries and normalizes trailing semicolon", async () => {
+  let capturedQuery = null;
+  const { tools } = createHarness({
+    config: {
+      defaultLogRows: 80,
+      maxLogRows: 120,
+    },
+    client: {
+      search: async (query) => {
+        capturedQuery = query;
+        return { total: 1, hits: [{ id: "row-1" }] };
+      },
+    },
+  });
+
+  const result = await tools.get("search_sql").handler({
+    sql: 'SELECT "_timestamp", "message" FROM "app_logs";',
+    lookback: "30m",
+    limit: 1000,
+    offset: 15,
+    streamType: "logs",
+  });
+
+  assert.equal(capturedQuery.sql, 'SELECT "_timestamp", "message" FROM "app_logs"');
+  assert.equal(capturedQuery.size, 120);
+  assert.equal(capturedQuery.from, 15);
+  assert.equal(result.structuredContent.pagination.limit, 120);
+  assert.equal(result.structuredContent.pagination.offset, 15);
+});
+
+test("search_sql rejects non-select queries", async () => {
+  const { tools } = createHarness();
+  await assert.rejects(
+    () => tools.get("search_sql").handler({
+      sql: "DELETE FROM app_logs",
+      lookback: "30m",
+    }),
+    /Only SELECT queries are allowed/,
+  );
+});
+
+test("search_sql rejects multi-statement sql", async () => {
+  const { tools } = createHarness();
+  await assert.rejects(
+    () => tools.get("search_sql").handler({
+      sql: 'SELECT * FROM "app_logs"; SELECT * FROM "audit_logs"',
+      lookback: "30m",
+    }),
+    /Only single-statement SQL queries are allowed/,
+  );
+});
+
+test("search_sql rejects select into statements", async () => {
+  const { tools } = createHarness();
+  await assert.rejects(
+    () => tools.get("search_sql").handler({
+      sql: "SELECT * INTO archive_logs FROM app_logs",
+      lookback: "30m",
+    }),
+    /Only read-only SELECT queries are allowed/,
+  );
+});
+
 test("search_logs truncates oversized log messages in model-facing output", async () => {
   const longMessage = "x".repeat(2200);
   const { tools } = createHarness({

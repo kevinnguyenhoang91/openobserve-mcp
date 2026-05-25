@@ -487,9 +487,17 @@ function normalizeSql(sql) {
 
 function assertReadOnlySql(sql) {
   const normalized = normalizeSql(sql);
+  if (!normalized) {
+    throw new Error("SQL query is required");
+  }
+
+  if (normalized.includes(";")) {
+    throw new Error("Only single-statement SQL queries are allowed");
+  }
+
   const lowered = normalized.toLowerCase();
 
-  if (!lowered.startsWith("select ")) {
+  if (!/^select\b/.test(lowered)) {
     throw new Error("Only SELECT queries are allowed");
   }
 
@@ -505,6 +513,7 @@ function assertReadOnlySql(sql) {
     /\brevoke\b/,
     /\bmerge\b/,
     /\bcall\b/,
+    /\binto\b/,
   ];
 
   if (forbiddenPatterns.some((pattern) => pattern.test(lowered))) {
