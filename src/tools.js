@@ -27,6 +27,19 @@ function clamp(value, max) {
   return Math.max(1, Math.min(value, max));
 }
 
+function assertWindowWithinHardCap({ offset, limit, hardCap, hardCapName }) {
+  if (hardCap === undefined || hardCap === null || hardCap <= 0) {
+    return;
+  }
+
+  const requestedWindow = offset + limit;
+  if (requestedWindow > hardCap) {
+    throw new Error(
+      `Requested offset + limit exceeds ${hardCapName} (${hardCap}). Lower offset/limit or narrow your filters.`,
+    );
+  }
+}
+
 function sanitize(config, value) {
   return maskSensitiveData(value, config.maskFields);
 }
@@ -657,6 +670,12 @@ export function registerTools(server, client, config) {
       const { startTime, endTime } = withTimeRange(config, input, {});
       const limit = clamp(input.limit ?? config.defaultLogRows, config.maxLogRows);
       const offset = input.offset ?? 0;
+      assertWindowWithinHardCap({
+        offset,
+        limit,
+        hardCap: config.maxLogRows,
+        hardCapName: "OPENOBSERVE_MAX_LOG_ROWS",
+      });
       let response;
       try {
         response = await client.searchValues({

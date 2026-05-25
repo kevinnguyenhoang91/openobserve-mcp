@@ -485,6 +485,62 @@ test("search_values adds schema guidance when a field is missing", async () => {
   );
 });
 
+test("search_values rejects pagination windows above max log rows", async () => {
+  const { tools } = createHarness({
+    config: {
+      maxLogRows: 100,
+    },
+  });
+
+  await assert.rejects(
+    () => tools.get("search_values").handler({
+      streamName: "prod_management",
+      fields: ["service_name"],
+      lookback: "15m",
+      offset: 60,
+      limit: 50,
+    }),
+    /offset \+ limit exceeds OPENOBSERVE_MAX_LOG_ROWS/,
+  );
+});
+
+test("search_logs enforces configured max range", async () => {
+  const { tools } = createHarness({
+    config: {
+      maxRangeMicros: 5 * 60 * 1_000_000,
+      maxRangeLabel: "5m",
+    },
+  });
+
+  await assert.rejects(
+    () => tools.get("search_logs").handler({
+      streamName: "prod_management",
+      lookback: "6m",
+      keyword: "timeout",
+    }),
+    /exceeds 5m/,
+  );
+});
+
+test("list_streams enforces configured max stream rows", async () => {
+  let capturedLimit = null;
+  const { tools } = createHarness({
+    config: {
+      maxStreamRows: 25,
+    },
+    client: {
+      listStreams: async ({ limit }) => {
+        capturedLimit = limit;
+        return { total: 0, list: [] };
+      },
+    },
+  });
+
+  await tools.get("list_streams").handler({ limit: 250 });
+
+  assert.equal(capturedLimit, 25);
+});
+
 test("get_trace_summary can include full dag details when requested", async () => {
   const { tools } = createHarness({
     client: {

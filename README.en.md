@@ -171,6 +171,7 @@ Default query behavior:
 - Log body handling defaults to the `message` field, and truncation is controlled by `OPENOBSERVE_LOG_MESSAGE_CHAR_LIMIT`, which defaults to `2000`; use `0` for unlimited. Rows with log level `ERROR`, or whose `message` contains any `OPENOBSERVE_LOG_NO_TRUNCATE_KEYWORDS` entry, are not truncated. Entries keep their surrounding spaces, so values like ` ERROR , WARN ` can be used to better match log-level boundaries
 - Query tools consistently support `lookback` values like `30m`, `6h`, `7d`, and `1d12h`
 - All queries are still constrained by `OPENOBSERVE_MAX_RANGE`, `OPENOBSERVE_MAX_LOG_ROWS`, and `OPENOBSERVE_MAX_STREAM_ROWS`
+- `search_values` enforces `OPENOBSERVE_MAX_LOG_ROWS` on the requested pagination window (`offset + limit`) and returns an error when the window exceeds that hard cap
 
 ## Included Tools
 
