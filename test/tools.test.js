@@ -107,21 +107,27 @@ test("analyze_log_topk groups by the requested field", async () => {
 });
 
 test("list_metric_names filters and paginates returned metric names", async () => {
+  let capturedInput = null;
   const { tools } = createHarness({
     client: {
-      listMetricNames: async () => ({
+      listMetricNames: async (input) => {
+        capturedInput = input;
+        return {
         data: ["process_cpu_seconds_total", "http_requests_total", "http_request_duration_seconds"],
-      }),
+        };
+      },
     },
   });
 
   const result = await tools.get("list_metric_names").handler({
     lookback: "1h",
+    matchSelectors: ['{job="api"}', '{__name__=~"http_.*"}'],
     keyword: "http",
     limit: 1,
     offset: 1,
   });
 
+  assert.deepEqual(capturedInput.matchSelectors, ['{job="api"}', '{__name__=~"http_.*"}']);
   assert.equal(result.structuredContent.summary.discovered, 3);
   assert.equal(result.structuredContent.summary.afterKeywordFilter, 2);
   assert.deepEqual(result.structuredContent.names, ["http_request_duration_seconds"]);

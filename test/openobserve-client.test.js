@@ -63,7 +63,7 @@ test("queryMetricsRange uses the Prometheus range query endpoint", async () => {
   });
 });
 
-test("listMetricNames uses the metric names endpoint", async () => {
+test("listMetricNames uses the metric names endpoint with Prometheus match[] selectors", async () => {
   const client = createClient();
   let captured;
   client.request = async (pathname, options) => {
@@ -74,7 +74,7 @@ test("listMetricNames uses the metric names endpoint", async () => {
   await client.listMetricNames({
     start: 100,
     end: 200,
-    match: '{job="api"}',
+    matchSelectors: ['{job="api"}', '{__name__=~"http_.*"}'],
   });
 
   assert.deepEqual(captured, {
@@ -83,7 +83,7 @@ test("listMetricNames uses the metric names endpoint", async () => {
       query: {
         start: 100,
         end: 200,
-        match: '{job="api"}',
+        "match[]": ['{job="api"}', '{__name__=~"http_.*"}'],
       },
     },
   });
