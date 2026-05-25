@@ -964,8 +964,9 @@ export function registerTools(server, client, config) {
       const limit = clamp(input.limit ?? config.defaultLogRows, config.maxLogRows);
       const offset = input.offset ?? 0;
       const messageField = input.messageField ?? "log";
-      const filters = input.serviceField && input.serviceName
-        ? { [input.serviceField]: input.serviceName }
+      const effectiveServiceField = input.serviceField ?? "service_name";
+      const filters = input.serviceName
+        ? { [effectiveServiceField]: input.serviceName }
         : {};
 
       const whereParts = [

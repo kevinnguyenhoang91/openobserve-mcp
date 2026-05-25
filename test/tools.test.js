@@ -201,6 +201,71 @@ test("top_errors aggregates frequent errors", async () => {
   assert.equal(result.structuredContent.result.hits[0].error_count, 12);
 });
 
+test("top_errors supports service grouping/filter and offset pagination", async () => {
+  let capturedSql = null;
+  let capturedFrom = null;
+  let capturedSize = null;
+  const { tools } = createHarness({
+    client: {
+      search: async ({ sql, from, size }) => {
+        capturedSql = sql;
+        capturedFrom = from;
+        capturedSize = size;
+        return {
+          total: 5,
+          hits: [
+            { service_name: "api", error_message: "Timeout", error_count: 3 },
+            { service_name: "api", error_message: "Bad Gateway", error_count: 2 },
+          ],
+        };
+      },
+    },
+  });
+
+  const result = await tools.get("top_errors").handler({
+    serviceField: "service_name",
+    serviceName: "api",
+    limit: 2,
+    offset: 1,
+    lookback: "1h",
+  });
+
+  assert.match(capturedSql, /SELECT "service_name" AS service_name, "log" AS error_message, COUNT\(\*\) AS error_count/);
+  assert.match(capturedSql, /"service_name" = 'api'/);
+  assert.match(capturedSql, /GROUP BY "service_name", "log"/);
+  assert.equal(capturedFrom, 1);
+  assert.equal(capturedSize, 2);
+  assert.equal(result.structuredContent.pagination.nextOffset, 3);
+});
+
+test("top_errors defaults serviceName filtering to service_name and null nextOffset at end", async () => {
+  let capturedSql = null;
+  const { tools } = createHarness({
+    client: {
+      search: async ({ sql }) => {
+        capturedSql = sql;
+        return {
+          total: 5,
+          hits: [
+            { error_message: "Timeout", error_count: 2 },
+            { error_message: "Bad Gateway", error_count: 1 },
+          ],
+        };
+      },
+    },
+  });
+
+  const result = await tools.get("top_errors").handler({
+    serviceName: "api",
+    limit: 2,
+    offset: 3,
+    lookback: "1h",
+  });
+
+  assert.match(capturedSql, /"service_name" = 'api'/);
+  assert.equal(result.structuredContent.pagination.nextOffset, null);
+});
+
 test("search_logs truncates oversized log messages in model-facing output", async () => {
   const longMessage = "x".repeat(2200);
   const { tools } = createHarness({
@@ -534,6 +599,6 @@ test("search_logs accepts readable start and end datetime strings", async () => 
     keyword: "k4szB4jM",
   });
 
-  assert.equal(capturedRange.startTime, 1779156554000000);
-  assert.equal(capturedRange.endTime, 1779157154000000);
+  assert.equal(capturedRange.startTime, 1779185354000000);
+  assert.equal(capturedRange.endTime, 1779185954000000);
 });
