@@ -169,6 +169,7 @@ npm run smoke:live
 - 日志正文默认按 `message` 字段处理，截断长度来自 `OPENOBSERVE_LOG_MESSAGE_CHAR_LIMIT`，默认 `2000`，填 `0` 表示不截断；当日志级别为 `ERROR`，或 `message` 包含 `OPENOBSERVE_LOG_NO_TRUNCATE_KEYWORDS` 中的关键字时不会截断。这个关键字列表会保留每项前后空格，比如可配置成 ` ERROR , WARN ` 来贴近日志级别边界
 - 查询工具统一支持 `lookback`，格式如 `30m`、`6h`、`7d`、`1d12h`
 - 所有查询仍然会受 `OPENOBSERVE_MAX_RANGE`、`OPENOBSERVE_MAX_LOG_ROWS`、`OPENOBSERVE_MAX_STREAM_ROWS` 限制
+- `search_values` 会对分页窗口（`offset + limit`）执行 `OPENOBSERVE_MAX_LOG_ROWS` 硬上限校验，超过上限会直接返回错误
 
 ## 已提供的 Tools
 

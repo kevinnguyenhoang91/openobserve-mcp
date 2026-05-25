@@ -120,7 +120,7 @@ export function loadConfig() {
     // 0 means "do not enforce an upper bound" for experience-first usage.
     maxRangeMicros,
     maxRangeLabel,
-    maxLogRows: parseNonNegativeIntEnv("OPENOBSERVE_MAX_LOG_ROWS", 500),
+    maxLogRows: parseNonNegativeIntEnv("OPENOBSERVE_MAX_LOG_ROWS", 1000),
     maxStreamRows: parseNonNegativeIntEnv("OPENOBSERVE_MAX_STREAM_ROWS", 500),
     maskFields,
   };
