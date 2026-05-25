@@ -44,6 +44,16 @@ function withTimeRange(config, input, defaults) {
   });
 }
 
+function resolveMetricMatchSelectors(input) {
+  if (Array.isArray(input.matchSelectors) && input.matchSelectors.length > 0) {
+    return input.matchSelectors;
+  }
+  if (typeof input.match === "string" && input.match.trim() !== "") {
+    return [input.match];
+  }
+  return undefined;
+}
+
 function inferMessageField(sampleRow) {
   const candidates = ["message", "log", "body", "msg", "content"];
   return candidates.find((field) => field in sampleRow) ?? null;
@@ -1109,9 +1119,12 @@ export function registerTools(server, client, config) {
       title: "List Metric Names",
       description: "List metric names visible in a bounded time range from OpenObserve's Prometheus-compatible metrics API.",
       inputSchema: {
-        match: z.string().optional().describe("Optional Prometheus match[] style selector to narrow metric discovery."),
+        matchSelectors: z.array(z.string()).optional().describe("Optional Prometheus match[] selectors to narrow metric discovery."),
+        match: z.string().optional().describe("Backward-compatible alias for a single Prometheus match[] selector."),
         keyword: z.string().optional().describe("Optional substring filter applied to returned metric names."),
         lookback: z.string().optional().describe("Relative time range like 30m, 6h, or 1d."),
+        start: z.string().optional().describe("Readable start datetime (e.g. 2026-05-19 10:09:14)."),
+        end: z.string().optional().describe("Readable end datetime (e.g. 2026-05-19 10:19:14)."),
         startTime: z.number().int().optional().describe("Start time in microseconds."),
         endTime: z.number().int().optional().describe("End time in microseconds."),
         limit: z.number().int().positive().optional().describe("Maximum metric names to return."),
@@ -1122,10 +1135,11 @@ export function registerTools(server, client, config) {
       const { startTime, endTime } = withTimeRange(config, input, { defaultLookback: "1h" });
       const limit = clamp(input.limit ?? config.defaultStreamRows, config.maxStreamRows);
       const offset = input.offset ?? 0;
+      const matchSelectors = resolveMetricMatchSelectors(input);
       const response = await client.listMetricNames({
         start: microsToSeconds(startTime),
         end: microsToSeconds(endTime),
-        match: input.match,
+        matchSelectors,
       });
       const names = Array.isArray(response?.data) ? response.data : [];
       const filteredNames = input.keyword
@@ -1135,8 +1149,9 @@ export function registerTools(server, client, config) {
 
       return textResult("Metric names", {
         range: client.describeRange(startTime, endTime),
-        match: input.match ?? null,
+        matchSelectors: matchSelectors ?? null,
         keyword: input.keyword ?? null,
+        paginationMode: "client_slice",
         pagination: buildPagination(limit, offset, filteredNames.length),
         summary: {
           discovered: names.length,

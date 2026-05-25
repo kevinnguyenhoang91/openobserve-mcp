@@ -29,6 +29,16 @@ export class OpenObserveClient {
 
     if (query) {
       for (const [key, value] of Object.entries(query)) {
+        if (Array.isArray(value)) {
+          for (const item of value) {
+            if (item === undefined || item === null || item === "") {
+              continue;
+            }
+            url.searchParams.append(key, String(item));
+          }
+          continue;
+        }
+
         if (value === undefined || value === null || value === "") {
           continue;
         }
@@ -226,12 +236,12 @@ export class OpenObserveClient {
     });
   }
 
-  async listMetricNames({ start, end, match }) {
+  async listMetricNames({ start, end, matchSelectors }) {
     return this.request(`/api/${this.config.orgId}/prometheus/api/v1/label/__name__/values`, {
       query: {
         start,
         end,
-        match,
+        "match[]": matchSelectors,
       },
     });
   }

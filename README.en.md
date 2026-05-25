@@ -257,7 +257,7 @@ This flow starts from suspicious traces and narrows down to concrete log evidenc
 
 Recommended order:
 
-1. Use `list_metric_names` first if the metric name is unclear
+1. Use `list_metric_names` first if the metric name is unclear (use `lookback` or explicit `start/end`, then narrow with `matchSelectors` and `keyword`)
 2. Use `query_metrics_instant` for current values
 3. Use `query_metrics_range` for recent trends
 
@@ -356,6 +356,8 @@ Pagination conventions:
 
 - What it does: discovers metric names visible in a recent time window
 - Best for: finding candidate metric names before writing PromQL
+- Filtering: supports Prometheus `match[]` selectors (`matchSelectors`, plus legacy single-value `match`) and local `keyword` substring filtering
+- Pagination: supports `limit` + `offset`; when the backend returns the full name set, MCP applies client-side slicing
 
 #### `query_metrics_instant`
 

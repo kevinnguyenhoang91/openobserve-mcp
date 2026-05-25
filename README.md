@@ -255,7 +255,7 @@ npm run smoke:live
 
 建议顺序：
 
-1. 指标名不明确时先用 `list_metric_names`
+1. 指标名不明确时先用 `list_metric_names`（可配 `lookback` 或 `start/end`，并通过 `matchSelectors` / `keyword` 收敛结果）
 2. 查当前值用 `query_metrics_instant`
 3. 看趋势用 `query_metrics_range`
 
@@ -354,6 +354,8 @@ npm run smoke:live
 
 - 作用：发现当前时间范围里可见的 metric names
 - 适合：不确定指标名时先做发现，再给后续 PromQL 提供稳定起点
+- 过滤：支持 Prometheus `match[]` 选择器（入参 `matchSelectors`，兼容单值 `match`）和本地 `keyword` 子串过滤
+- 分页：统一支持 `limit` + `offset`；当前后端返回完整 name 列表时由 MCP 侧做切片分页
 
 #### `query_metrics_instant`
 
