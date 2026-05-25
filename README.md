@@ -408,6 +408,7 @@ npm run smoke:live
 仓库中包含一些适合扩展 MCP 能力时使用的参考资料：
 
 - [AI_USAGE.md](./AI_USAGE.md)：给 AI / MCP Client 的简明使用说明
+- [AI_SYSTEM_PROMPT.en.md](./AI_SYSTEM_PROMPT.en.md)：英文系统提示词模板
 - [AI_SYSTEM_PROMPT.zh-CN.md](./AI_SYSTEM_PROMPT.zh-CN.md)：中文系统提示词模板
 - `openapi.json`：本地 OpenObserve OpenAPI 参考文件
 

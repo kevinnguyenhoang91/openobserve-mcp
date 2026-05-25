@@ -33,6 +33,7 @@
     "LICENSE",
     ".env.example",
     "AI_USAGE.md",
+    "AI_SYSTEM_PROMPT.en.md",
     "AI_SYSTEM_PROMPT.zh-CN.md"
   ],
   "publishConfig": {
