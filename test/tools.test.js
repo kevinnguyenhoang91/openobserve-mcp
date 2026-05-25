@@ -155,6 +155,31 @@ test("query_metrics_instant summarizes vector results", async () => {
   assert.equal(result.structuredContent.result.status, "success");
 });
 
+test("query_metrics_instant summarizes scalar results", async () => {
+  const evaluationTime = 1_717_255_000;
+  const { tools } = createHarness({
+    client: {
+      queryMetricsInstant: async () => ({
+        status: "success",
+        data: {
+          resultType: "scalar",
+          result: [evaluationTime, "42"],
+        },
+      }),
+    },
+  });
+
+  const result = await tools.get("query_metrics_instant").handler({
+    query: "sum(up)",
+    endTime: evaluationTime * 1_000_000,
+  });
+
+  assert.equal(result.structuredContent.summary.resultType, "scalar");
+  assert.equal(result.structuredContent.summary.seriesCount, 0);
+  assert.equal(result.structuredContent.result.data.result[0], evaluationTime);
+  assert.equal(result.structuredContent.result.data.result[1], "42");
+});
+
 test("list_alerts normalizes alert list payloads", async () => {
   const { tools } = createHarness({
     client: {
