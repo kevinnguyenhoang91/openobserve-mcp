@@ -355,10 +355,15 @@ function microsToSeconds(micros) {
 }
 
 function summarizeMetricSeries(response) {
-  const series = Array.isArray(response?.data?.result) ? response.data.result : [];
+  const resultType = response?.data?.resultType ?? null;
+  const result = response?.data?.result;
+  const series =
+    Array.isArray(result) && (resultType === "vector" || resultType === "matrix")
+      ? result
+      : [];
   return {
     status: response?.status ?? null,
-    resultType: response?.data?.resultType ?? null,
+    resultType,
     seriesCount: series.length,
   };
 }
