@@ -408,6 +408,7 @@ Pagination conventions:
 The repository also includes reference materials that are useful when extending the MCP server:
 
 - [AI_USAGE.md](./AI_USAGE.md): concise usage guidance for AI / MCP clients
+- [AI_SYSTEM_PROMPT.en.md](./AI_SYSTEM_PROMPT.en.md): English troubleshooting system prompt template
 - [AI_SYSTEM_PROMPT.zh-CN.md](./AI_SYSTEM_PROMPT.zh-CN.md): Chinese troubleshooting system prompt template
 - `openapi.json`: local OpenObserve OpenAPI reference
 
