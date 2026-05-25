@@ -151,7 +151,8 @@ npm run smoke:live
 | `OPENOBSERVE_MAX_RANGE` | `31d` | 单次允许查询的最大时间跨度，支持 `7d`、`12h`、`30m`、`1d12h`，填 `0` 表示不限制。它限制的是 start/end 之间的跨度，不限制你查多久以前的数据 |
 | `OPENOBSERVE_MAX_LOG_ROWS` | `1000` | 日志类工具允许返回的最大行数，填 `0` 表示不限制 |
 | `OPENOBSERVE_MAX_STREAM_ROWS` | `500` | Stream 列表类工具允许返回的最大行数，填 `0` 表示不限制 |
-| `OPENOBSERVE_MASK_FIELDS` | 内置字段列表 | 需要递归脱敏的字段名，逗号分隔 |
+| `OPENOBSERVE_MASK_FIELDS` | 内置字段列表 | 覆盖默认的递归脱敏字段列表，逗号分隔。设置后会忽略 `OPENOBSERVE_MASK_FIELDS_EXTRA` |
+| `OPENOBSERVE_MASK_FIELDS_EXTRA` | 空 | 在默认脱敏字段基础上追加字段，逗号分隔，仅在未设置 `OPENOBSERVE_MASK_FIELDS` 时生效 |
 
 如果你准备跑 `npm run smoke:live`，建议额外配置：
 
@@ -169,6 +170,8 @@ npm run smoke:live
 - 日志正文默认按 `message` 字段处理，截断长度来自 `OPENOBSERVE_LOG_MESSAGE_CHAR_LIMIT`，默认 `2000`，填 `0` 表示不截断；当日志级别为 `ERROR`，或 `message` 包含 `OPENOBSERVE_LOG_NO_TRUNCATE_KEYWORDS` 中的关键字时不会截断。这个关键字列表会保留每项前后空格，比如可配置成 ` ERROR , WARN ` 来贴近日志级别边界
 - 查询工具统一支持 `lookback`，格式如 `30m`、`6h`、`7d`、`1d12h`
 - 所有查询仍然会受 `OPENOBSERVE_MAX_RANGE`、`OPENOBSERVE_MAX_LOG_ROWS`、`OPENOBSERVE_MAX_STREAM_ROWS` 限制
+- 默认会对 `password`、`token`、`authorization`、`api_key`、`access_token` 等常见密钥字段做递归脱敏；匹配时会忽略大小写和分隔符差异（例如 `api_key`、`apiKey`、`api-key` 会被视为同一字段）
+- `OPENOBSERVE_MASK_FIELDS` 与 `OPENOBSERVE_MASK_FIELDS_EXTRA` 都使用逗号分隔字段名；空项会被忽略，重复项会去重
 
 ## 已提供的 Tools
 

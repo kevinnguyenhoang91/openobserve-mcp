@@ -65,6 +65,42 @@ test("maskSensitiveData recursively masks configured fields", () => {
   });
 });
 
+test("maskSensitiveData masks nested arrays with normalized key names", () => {
+  const result = maskSensitiveData({
+    data: [
+      {
+        credentials: {
+          apiKey: "abc",
+          accessToken: "def",
+        },
+      },
+      {
+        children: [
+          { refreshToken: "ghi" },
+          { plain: "ok" },
+        ],
+      },
+    ],
+  }, ["api_key", "access_token", "refresh_token"]);
+
+  assert.deepEqual(result, {
+    data: [
+      {
+        credentials: {
+          apiKey: "***",
+          accessToken: "***",
+        },
+      },
+      {
+        children: [
+          { refreshToken: "***" },
+          { plain: "ok" },
+        ],
+      },
+    ],
+  });
+});
+
 test("parseDurationToMicros supports compound durations and rejects malformed values", () => {
   assert.equal(parseDurationToMicros("1d12h30m45s"), 131_445_000_000);
   assert.throws(() => parseDurationToMicros("10x"), /must look like/);

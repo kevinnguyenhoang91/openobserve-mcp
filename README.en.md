@@ -153,7 +153,8 @@ npm run smoke:live
 | `OPENOBSERVE_MAX_RANGE` | `31d` | Maximum allowed query span. Supports `7d`, `12h`, `30m`, `1d12h`; use `0` for unlimited. This limits the distance between start and end, not how far back in history the range begins |
 | `OPENOBSERVE_MAX_LOG_ROWS` | `1000` | Maximum rows returned by log-oriented tools. Use `0` for unlimited |
 | `OPENOBSERVE_MAX_STREAM_ROWS` | `500` | Maximum rows returned by stream listing tools. Use `0` for unlimited |
-| `OPENOBSERVE_MASK_FIELDS` | built-in field list | Comma-separated field names to mask recursively |
+| `OPENOBSERVE_MASK_FIELDS` | built-in field list | Overrides the default recursive masking field list (comma-separated). When set, `OPENOBSERVE_MASK_FIELDS_EXTRA` is ignored |
+| `OPENOBSERVE_MASK_FIELDS_EXTRA` | empty | Appends extra field names to the default masking list (comma-separated), only when `OPENOBSERVE_MASK_FIELDS` is not set |
 
 If you plan to run `npm run smoke:live`, it is helpful to also configure:
 
@@ -171,6 +172,8 @@ Default query behavior:
 - Log body handling defaults to the `message` field, and truncation is controlled by `OPENOBSERVE_LOG_MESSAGE_CHAR_LIMIT`, which defaults to `2000`; use `0` for unlimited. Rows with log level `ERROR`, or whose `message` contains any `OPENOBSERVE_LOG_NO_TRUNCATE_KEYWORDS` entry, are not truncated. Entries keep their surrounding spaces, so values like ` ERROR , WARN ` can be used to better match log-level boundaries
 - Query tools consistently support `lookback` values like `30m`, `6h`, `7d`, and `1d12h`
 - All queries are still constrained by `OPENOBSERVE_MAX_RANGE`, `OPENOBSERVE_MAX_LOG_ROWS`, and `OPENOBSERVE_MAX_STREAM_ROWS`
+- Default masking covers common secret-like keys such as `password`, `token`, `authorization`, `api_key`, and `access_token`; matching is case-insensitive and separator-insensitive (`api_key`, `apiKey`, and `api-key` are treated as the same field)
+- `OPENOBSERVE_MASK_FIELDS` and `OPENOBSERVE_MASK_FIELDS_EXTRA` accept comma-separated field names; empty entries are ignored and duplicates are removed
 
 ## Included Tools
 

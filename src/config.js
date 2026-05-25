@@ -83,6 +83,31 @@ function parseDurationEnv(name, fallback) {
   return raw;
 }
 
+function parseMaskFieldList(raw) {
+  return raw
+    .split(",")
+    .map((field) => field.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+function unique(items) {
+  return [...new Set(items)];
+}
+
+function parseMaskFields() {
+  const overrideFields = process.env.OPENOBSERVE_MASK_FIELDS;
+  if (overrideFields && overrideFields.trim()) {
+    return unique(parseMaskFieldList(overrideFields));
+  }
+
+  const extraFields = process.env.OPENOBSERVE_MASK_FIELDS_EXTRA;
+  if (extraFields && extraFields.trim()) {
+    return unique([...DEFAULT_MASK_FIELDS, ...parseMaskFieldList(extraFields)]);
+  }
+
+  return DEFAULT_MASK_FIELDS;
+}
+
 export function loadConfig() {
   const baseUrl = process.env.OPENOBSERVE_BASE_URL;
   const orgId = process.env.OPENOBSERVE_ORG_ID || "default";
@@ -97,10 +122,7 @@ export function loadConfig() {
     throw new Error("Provide OPENOBSERVE_USERNAME and OPENOBSERVE_PASSWORD");
   }
 
-  const maskFields = (process.env.OPENOBSERVE_MASK_FIELDS ?? DEFAULT_MASK_FIELDS.join(","))
-    .split(",")
-    .map((field) => field.trim().toLowerCase())
-    .filter(Boolean);
+  const maskFields = parseMaskFields();
   const { maxRangeMicros, maxRangeLabel } = parseMaxRangeConfig();
 
   return {
