@@ -373,7 +373,8 @@ Pagination conventions:
 #### `list_alerts`
 
 - What it does: lists the alert definitions configured in the current organization
-- Best for: checking whether a stream, service, or scenario already has alert coverage
+- Best for: checking whether a stream, service, or scenario already has alert coverage and reviewing rule definitions before changing alert strategy
+- Sensitive fields: secret-like fields in returned alert payloads are recursively masked according to `OPENOBSERVE_MASK_FIELDS`
 
 ### Trace Tools
 

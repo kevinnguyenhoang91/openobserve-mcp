@@ -174,6 +174,40 @@ test("list_alerts normalizes alert list payloads", async () => {
   assert.equal(result.structuredContent.alerts[1].enabled, false);
 });
 
+test("list_alerts supports alerts payloads and masks nested sensitive fields", async () => {
+  const { tools } = createHarness({
+    client: {
+      listAlerts: async () => ({
+        alerts: [
+          {
+            name: "PagerDuty Critical",
+            enabled: true,
+            destinations: [
+              {
+                type: "webhook",
+                headers: {
+                  Authorization: "Bearer top-secret",
+                },
+                token: "abc123",
+              },
+            ],
+          },
+        ],
+      }),
+    },
+    config: {
+      maskFields: ["authorization", "token"],
+    },
+  });
+
+  const result = await tools.get("list_alerts").handler({});
+
+  assert.equal(result.structuredContent.summary.count, 1);
+  assert.equal(result.structuredContent.alerts[0].name, "PagerDuty Critical");
+  assert.equal(result.structuredContent.alerts[0].destinations[0].headers.Authorization, "***");
+  assert.equal(result.structuredContent.alerts[0].destinations[0].token, "***");
+});
+
 test("top_errors aggregates frequent errors", async () => {
   let capturedSql = null;
   const { tools } = createHarness({
