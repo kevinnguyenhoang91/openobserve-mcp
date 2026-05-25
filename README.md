@@ -335,6 +335,32 @@ npm run smoke:live
 - 作用：按指定字段统计最常见的值
 - 适合：看哪个服务最多、哪个状态码最多、哪个 namespace 最多，快速做字段分布收敛
 - 边界：它偏字段频次统计，不是 message 模式聚类，也不是时间分布分析
+- 示例（lookback + 限制分析行数）：
+
+```json
+{
+  "streamName": "prod_management",
+  "field": "service_name",
+  "keyword": "timeout",
+  "filters": { "level": "ERROR" },
+  "lookback": "30m",
+  "limit": 200,
+  "top": 5
+}
+```
+
+- 示例（显式 start/end 时间窗口）：
+
+```json
+{
+  "streamName": "prod_management",
+  "field": "status_code",
+  "start": "2026-05-19 10:09:14",
+  "end": "2026-05-19 10:19:14",
+  "limit": 300,
+  "top": 10
+}
+```
 
 #### `analyze_log_timeline`
 

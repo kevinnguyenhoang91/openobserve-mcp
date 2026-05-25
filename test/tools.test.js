@@ -106,6 +106,49 @@ test("analyze_log_topk groups by the requested field", async () => {
   });
 });
 
+test("analyze_log_topk schema includes readable datetime bounds", async () => {
+  const { tools } = createHarness();
+  const inputSchema = tools.get("analyze_log_topk").schema.inputSchema;
+
+  assert.ok(inputSchema.start);
+  assert.ok(inputSchema.end);
+});
+
+test("analyze_log_topk applies time and row bounds", async () => {
+  let capturedRequest = null;
+  const { tools } = createHarness({
+    config: {
+      maxLogRows: 2,
+    },
+    client: {
+      search: async (request) => {
+        capturedRequest = request;
+        return {
+          total: 2,
+          hits: [
+            { _timestamp: 1, service_name: "api" },
+            { _timestamp: 2, service_name: "worker" },
+          ],
+        };
+      },
+    },
+  });
+
+  const result = await tools.get("analyze_log_topk").handler({
+    field: "service_name",
+    start: "2026-05-19 10:09:14",
+    end: "2026-05-19 10:19:14",
+    limit: 100,
+  });
+
+  assert.equal(capturedRequest.startTime, Date.parse("2026-05-19T10:09:14") * 1_000);
+  assert.equal(capturedRequest.endTime, Date.parse("2026-05-19T10:19:14") * 1_000);
+  assert.equal(capturedRequest.size, 2);
+  assert.equal(capturedRequest.from, 0);
+  assert.match(capturedRequest.sql, /LIMIT 2$/);
+  assert.equal(result.structuredContent.analysis.analyzedRows, 2);
+});
+
 test("list_metric_names filters and paginates returned metric names", async () => {
   const { tools } = createHarness({
     client: {
@@ -534,6 +577,6 @@ test("search_logs accepts readable start and end datetime strings", async () => 
     keyword: "k4szB4jM",
   });
 
-  assert.equal(capturedRange.startTime, 1779156554000000);
-  assert.equal(capturedRange.endTime, 1779157154000000);
+  assert.equal(capturedRange.startTime, Date.parse("2026-05-19T10:09:14") * 1_000);
+  assert.equal(capturedRange.endTime, Date.parse("2026-05-19T10:19:14") * 1_000);
 });

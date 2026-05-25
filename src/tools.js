@@ -810,6 +810,8 @@ export function registerTools(server, client, config) {
         filters: z.record(z.union([z.string(), z.number(), z.boolean()])).optional().describe("Optional equality filters, for example {\"service_name\":\"api\"}."),
         field: z.string().describe("Field name to group by."),
         lookback: z.string().optional().describe("Relative time range like 7d, 12h, 30m, or 1d12h30m."),
+        start: z.string().optional().describe("Optional start datetime string such as 2026-05-19 10:09:14."),
+        end: z.string().optional().describe("Optional end datetime string such as 2026-05-19 10:19:14."),
         startTime: z.number().int().optional().describe("Start time in microseconds."),
         endTime: z.number().int().optional().describe("End time in microseconds."),
         limit: z.number().int().positive().optional().describe("Maximum rows to analyze."),
