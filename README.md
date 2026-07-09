@@ -409,6 +409,9 @@ npm run smoke:live
 
 - [AI_USAGE.md](./AI_USAGE.md)：给 AI / MCP Client 的简明使用说明
 - [AI_SYSTEM_PROMPT.zh-CN.md](./AI_SYSTEM_PROMPT.zh-CN.md)：中文系统提示词模板
+- [MCP_REAL_WORLD_USAGE.vi.md](./MCP_REAL_WORLD_USAGE.vi.md)：15 个真实场景使用建议（越南语）
+- [MCP_AI_PROMPTS.md](./MCP_AI_PROMPTS.md)：按场景划分的 AI Agent 提示词（英语）
+- [MCP_AI_PROMPTS.vi.md](./MCP_AI_PROMPTS.vi.md)：按场景划分的 AI Agent 提示词（越南语）
 - `openapi.json`：本地 OpenObserve OpenAPI 参考文件
 
 ## 本地开发
