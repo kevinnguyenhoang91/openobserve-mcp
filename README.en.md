@@ -409,6 +409,9 @@ The repository also includes reference materials that are useful when extending 
 
 - [AI_USAGE.md](./AI_USAGE.md): concise usage guidance for AI / MCP clients
 - [AI_SYSTEM_PROMPT.zh-CN.md](./AI_SYSTEM_PROMPT.zh-CN.md): Chinese troubleshooting system prompt template
+- [MCP_REAL_WORLD_USAGE.vi.md](./MCP_REAL_WORLD_USAGE.vi.md): 15 real-world usage scenarios (Vietnamese)
+- [MCP_AI_PROMPTS.md](./MCP_AI_PROMPTS.md): copy-paste AI agent prompts by scenario (English)
+- [MCP_AI_PROMPTS.vi.md](./MCP_AI_PROMPTS.vi.md): copy-paste AI agent prompts by scenario (Vietnamese)
 - `openapi.json`: local OpenObserve OpenAPI reference
 
 ## Local Development
